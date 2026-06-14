@@ -1,0 +1,23 @@
+## .NET build output
+bin/
+obj/
+out/
+
+## Rider / Visual Studio
+.vs/
+.idea/
+*.user
+*.suo
+
+## Build / test results
+[Dd]ebug/
+[Rr]elease/
+TestResults/
+*.trx
+
+## Local config overrides
+appsettings.*.local.json
+
+## OS files
+.DS_Store
+Thumbs.db
