@@ -6,8 +6,8 @@ namespace OrdersService.Services;
 
 /// <summary>
 /// Default <see cref="IOrderService"/>. Builds orders by fetching each product
-/// from catalog-service, capturing its name and price onto the order line, and
-/// summing line totals into the order total.
+/// from catalog-service, capturing its name and unit price onto the order line,
+/// then persisting through the <see cref="IOrderStore"/>.
 /// </summary>
 public class OrderService : IOrderService
 {
@@ -16,61 +16,48 @@ public class OrderService : IOrderService
 
     public OrderService(ICatalogClient catalog, IOrderStore store)
     {
-        _catalog = catalog;
-        _store = store;
+        _catalog = catalog ?? throw new ArgumentNullException(nameof(catalog));
+        _store = store ?? throw new ArgumentNullException(nameof(store));
     }
 
     public Task<IReadOnlyList<OrderDto>> GetAllAsync(CancellationToken cancellationToken = default)
-        => Task.FromResult(_store.GetAll());
+        => _store.GetAllAsync(cancellationToken);
 
     public Task<OrderDto?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default)
-        => Task.FromResult(_store.Get(id));
+        => _store.GetAsync(id, cancellationToken);
 
     public async Task<OrderDto> CreateAsync(CreateOrderRequest request, CancellationToken cancellationToken = default)
     {
-        var lines = new List<OrderLine>();
-        var total = Money.Zero();
+        if (request is null) throw new ArgumentNullException(nameof(request));
 
-        foreach (var item in request.Items)
+        var lines = new List<OrderLine>();
+        foreach (var item in request.Items ?? new List<OrderItemRequest>())
         {
             var product = await _catalog.GetProductAsync(item.ProductId, cancellationToken);
             if (product is null)
                 throw new InvalidOperationException($"Product {item.ProductId} was not found in catalog-service.");
 
-            var line = new OrderLine
-            {
-                ProductId = product.Id,
-                ProductName = product.Name,
-                Quantity = item.Quantity,
-                UnitPrice = product.Price,
-            };
-
-            lines.Add(line);
-            total = total.Add(line.LineTotal);
+            // Capture the unit price at the time the order is placed.
+            lines.Add(new OrderLine(product.Id, product.Name, product.Price.Amount, item.Quantity));
         }
 
-        var order = new OrderDto
+        var order = new OrderDto(Guid.NewGuid(), request.CustomerEmail, lines)
         {
-            Id = Guid.NewGuid(),
-            CustomerEmail = request.CustomerEmail,
-            Lines = lines,
-            Total = total,
             Status = OrderStatus.Pending,
-            CreatedAt = DateTime.UtcNow,
         };
 
-        _store.Add(order);
+        await _store.AddAsync(order, cancellationToken);
         return order;
     }
 
-    public Task<OrderDto?> ConfirmAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<OrderDto?> ConfirmAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var order = _store.Get(id);
+        var order = await _store.GetAsync(id, cancellationToken);
         if (order is null)
-            return Task.FromResult<OrderDto?>(null);
+            return null;
 
-        var confirmed = order with { Status = OrderStatus.Confirmed };
-        _store.Update(confirmed);
-        return Task.FromResult<OrderDto?>(confirmed);
+        order.Status = OrderStatus.Confirmed;
+        await _store.UpdateAsync(order, cancellationToken);
+        return order;
     }
 }

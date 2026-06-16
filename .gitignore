@@ -15,6 +15,11 @@ out/
 TestResults/
 *.trx
 
+## SQLite database (generated at runtime)
+*.db
+*.db-shm
+*.db-wal
+
 ## Local config overrides
 appsettings.*.local.json
 

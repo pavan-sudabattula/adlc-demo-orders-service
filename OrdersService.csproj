@@ -1,31 +1,25 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
-    <Nullable>enable</Nullable>
+    <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
-    <RootNamespace>OrdersService</RootNamespace>
+    <Nullable>enable</Nullable>
   </PropertyGroup>
 
   <ItemGroup>
-    <!--
-      Shared cross-repo contracts (DTOs, enums, route constants).
-
-      In this multi-repo demo we reference the contracts project directly on
-      disk for convenience. In production each service consumes the contracts
-      as a versioned NuGet PackageReference published to the internal Azure
-      DevOps Artifacts feed, e.g.:
-
-        <PackageReference Include="ShopFlow.Contracts" Version="1.0.0" />
-
-      with the feed configured in nuget.config. The ProjectReference below is
-      the local-development equivalent.
-    -->
-    <ProjectReference Include="..\shared-contracts\dotnet\ShopFlow.Contracts.csproj" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.5" />
+    <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Swashbuckle.AspNetCore" Version="7.2.0" />
+    <!--
+      In production this would be a versioned NuGet PackageReference to
+      ShopFlow.Contracts from the internal feed. For the local multi-repo demo
+      we reference the sibling contracts project directly so the service builds
+      against the latest contract source (matching catalog-service and
+      api-gateway).
+    -->
+    <ProjectReference Include="..\shared-contracts\dotnet\ShopFlow.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

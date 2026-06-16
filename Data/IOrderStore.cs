@@ -3,16 +3,16 @@ using ShopFlow.Contracts;
 namespace OrdersService.Data;
 
 /// <summary>
-/// Persistence abstraction for orders. The demo uses an in-memory store; a real
-/// deployment would back this with a database.
+/// Persistence abstraction for orders. Backed by EF Core / SQLite
+/// (<see cref="SqliteOrderStore"/>) in this service.
 /// </summary>
 public interface IOrderStore
 {
-    IReadOnlyList<OrderDto> GetAll();
+    Task<IReadOnlyList<OrderDto>> GetAllAsync(CancellationToken cancellationToken = default);
 
-    OrderDto? Get(Guid id);
+    Task<OrderDto?> GetAsync(Guid id, CancellationToken cancellationToken = default);
 
-    void Add(OrderDto order);
+    Task AddAsync(OrderDto order, CancellationToken cancellationToken = default);
 
-    void Update(OrderDto order);
+    Task UpdateAsync(OrderDto order, CancellationToken cancellationToken = default);
 }
